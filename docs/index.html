@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>채용공고 모아보기</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>채용공고 모아보기</h1>
+    <p id="meta">불러오는 중…</p>
+  </header>
+
+  <nav id="tabs">
+    <button data-tab="all" class="on">전체</button>
+    <button data-tab="new">NEW</button>
+    <button data-tab="star">★ 관심</button>
+    <button data-tab="applied">✔ 지원함</button>
+    <button data-tab="hidden">숨김</button>
+  </nav>
+
+  <nav id="cats"></nav>
+
+  <details id="quick">
+    <summary>🔎 다른 사이트에서 바로 검색</summary>
+    <div id="quick-body"></div>
+  </details>
+
+  <section id="controls">
+    <input id="q" type="search" placeholder="회사·제목·지역 검색">
+    <select id="source">
+      <option value="">모든 사이트</option>
+      <option value="saramin">사람인</option>
+      <option value="wanted">원티드</option>
+      <option value="work24">고용24</option>
+    </select>
+    <select id="sort">
+      <option value="fit">적합도순</option>
+      <option value="new">최신 수집순</option>
+      <option value="deadline">마감 임박순</option>
+    </select>
+  </section>
+
+  <p id="count"></p>
+  <main id="list"></main>
+
+  <script src="app.js"></script>
+</body>
+</html>
