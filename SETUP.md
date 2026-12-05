@@ -121,6 +121,60 @@ gh run watch
 
 ---
 
+## 8단계 (추천). 맞춤 공고 알림 메일로 잡코리아·원티드·링크드인 모으기
+
+잡코리아·원티드처럼 자동 수집이 막힌 사이트는, **사이트가 보내주는 맞춤 공고 알림 메일**을
+수집 전용 Gmail로 받고 그 메일을 읽어서 목록에 합칩니다.
+
+### 8-1. 수집 전용 Gmail 만들기
+- 새 Gmail 계정을 하나 만듭니다 (예: `xxx.jobs@gmail.com`).
+  여자친구분 개인 메일 대신 **전용 계정**을 쓰는 이유: 이 계정의 앱 비밀번호를 GitHub에 맡기기 때문.
+
+### 8-2. 앱 비밀번호 발급
+1. 그 계정으로 https://myaccount.google.com → **보안** → **2단계 인증** 켜기 (앱 비밀번호의 필수 조건)
+2. https://myaccount.google.com/apppasswords 접속 → 앱 이름 `job-radar` 입력 → **만들기**
+3. 나오는 **16자리 비밀번호**를 메모 (한 번만 보여줌)
+4. Gmail 설정(⚙ → 모든 설정 보기) → **전달 및 POP/IMAP**에서 IMAP이 사용 중인지 확인
+   (메뉴에 IMAP 켜기 옵션이 없으면 이미 켜져 있는 것)
+
+### 8-3. 각 사이트에서 알림 신청 (전용 Gmail로 가입 또는 수신 메일 변경)
+메뉴 이름은 사이트 개편에 따라 다를 수 있어요. "맞춤", "알림", "이메일 수신" 메뉴를 찾으면 됩니다.
+
+| 사이트 | 설정 방법 | 추천 조건 |
+|---|---|---|
+| 잡코리아 | 원하는 조건으로 검색 → **검색조건 저장/알림** 또는 **맞춤채용정보** 설정 → 이메일 수신 동의 | 일본어 사무, 인사총무, 애니메이트 |
+| 원티드 | 프로필의 관심 직무·키워드 설정 → **이메일 수신 설정**에서 포지션 추천 메일 켜기 | 인사, 일본어 |
+| 링크드인 | 채용공고 검색 → **알림 설정(Set alert)** 켜기 → 빈도 "매일", 이메일 수신 | `Japanese HR`, `일본어`, `Animate` |
+| 사람인(선택) | **맞춤공고 알림** 설정 → 이메일 수신 | API와 중복되면 자동으로 합쳐짐 |
+
+### 8-4. Secret 등록
+```powershell
+gh secret set GMAIL_USER
+```
+→ 전용 Gmail 주소 입력
+```powershell
+gh secret set GMAIL_APP_PASSWORD
+```
+→ 16자리 앱 비밀번호 입력 (띄어쓰기 없이)
+
+### 8-5. 내 PC에서 제대로 읽히는지 확인 (알림 메일이 몇 통 온 뒤)
+```powershell
+pip install -r requirements.txt
+```
+```powershell
+$env:GMAIL_USER = "전용주소@gmail.com"; $env:GMAIL_APP_PASSWORD = "앱비밀번호"; python -m crawler.inspect_mail
+```
+메일마다 뽑힌 공고(제목 | 회사 | 링크)가 출력됩니다.
+- 공고가 잘 나오면 → 끝. 다음 자동 실행부터 사이트에 합쳐집니다 (출처 뱃지에 ✉ 표시)
+- **공고 0건**이고 "인식 안 된 링크 호스트"에 같은 주소가 많으면 → 추적용 링크라는 뜻.
+  그 호스트를 `config.yaml`의 `email.redirect_hosts`에 추가 후 다시 확인
+- 제목·회사명이 이상하게 뽑히면 → 출력 결과를 Claude에게 보여주고 파싱 보정 요청
+
+> 🔒 레포가 public이라 Actions 로그도 공개됩니다. 수집 코드는 로그에 **건수만** 남기고,
+> 저장하는 링크에서도 메일 속 개인 추적 토큰을 제거합니다. `inspect_mail`은 내 PC에서만 실행하세요.
+
+---
+
 ## 검색 조건 바꾸기
 
 [config.yaml](config.yaml)을 수정하고 올리면 다음 실행부터 반영됩니다.
@@ -144,7 +198,9 @@ git push
 | `git push` 단계에서 403 / permission denied | Settings → Actions → General → **Workflow permissions** → `Read and write permissions` 선택 후 Save |
 | `[saramin] SARAMIN_KEY 없음` | 3단계 Secret 이름 오타 확인 (대소문자 정확히) |
 | `[saramin] 실패 ... 401/403` | API 키 승인 전이거나 키 오타 |
-| `[wanted] 실패` | 원티드는 비공식 경로라 바뀌었을 수 있음. 사이트는 정상 동작하고 상단에 "수집 실패: 원티드"로 표시됨. Claude에게 수정 요청 |
+| `[email] ... 건너뜀` | `GMAIL_USER`, `GMAIL_APP_PASSWORD` Secret 확인 |
+| `[email] 실패 ... AUTHENTICATIONFAILED` | 앱 비밀번호 오타, 또는 2단계 인증이 꺼져 앱 비밀번호가 무효화됨 → 재발급 |
+| `[email] 알림 메일 0통` | 아직 알림 메일이 안 왔거나, 보낸 주소가 `email.senders`에 없음 |
 | 사이트가 옛날 데이터 | 1~2분 기다린 뒤 새로고침. Actions 탭의 `pages-build-deployment`가 끝났는지 확인 |
 | 자동 실행이 멈춤 | 레포에 60일간 활동이 없으면 GitHub가 스케줄을 끔. Actions 탭에서 다시 Enable |
 

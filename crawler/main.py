@@ -13,6 +13,7 @@ from .sources import SOURCES
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "docs" / "data" / "jobs.json"
 KST = timezone(timedelta(hours=9))
+ETC_CATEGORY = {"id": "etc", "name": "기타 알림", "quick_search": []}
 
 
 def load_existing() -> dict[str, dict]:
@@ -36,7 +37,7 @@ def categorize(job: dict, categories: list[dict]) -> tuple[list[str], list[str]]
     cats, matched = [], []
     for c in categories:
         hits = [k for k in c.get("keywords", []) if k.lower() in hay]
-        hits += [co for co in c.get("companies", []) if co in job["company"]]
+        hits += [co for co in c.get("companies", []) if co.lower() in job["company"].lower()]
         if hits:
             cats.append(c["id"])
             matched += [h for h in hits if h not in matched]
@@ -57,6 +58,7 @@ def main() -> None:
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
     categories = cfg.get("categories", [])
     keywords = search_terms(categories)
+    keep_mail_unmatched = cfg.get("email", {}).get("keep_unmatched", True)
     now = datetime.now(KST)
     now_iso = now.isoformat(timespec="seconds")
     today = now.strftime("%Y-%m-%d")
@@ -82,6 +84,9 @@ def main() -> None:
         if not passes(job, cfg):
             continue
         job["categories"], job["matched"] = categorize(job, categories)
+        # 알림 메일은 이미 원하는 조건으로 받은 공고 → 키워드가 안 걸려도 "기타 알림"으로 보관
+        if not job["categories"] and job.get("via") == "mail" and keep_mail_unmatched:
+            job["categories"] = [ETC_CATEGORY["id"]]
         if job["categories"]:
             kept[jid] = job
     fetched = kept
@@ -91,6 +96,10 @@ def main() -> None:
     new_jobs = []
     for jid, job in fetched.items():
         prev = existing.get(jid)
+        if prev:  # 메일에는 마감일 등이 없으니, 예전에 API로 받아둔 정보가 있으면 유지
+            for k in ("company", "location", "career", "employment", "salary", "posted_at", "deadline"):
+                if not job.get(k) and prev.get(k):
+                    job[k] = prev[k]
         job["first_seen"] = prev["first_seen"] if prev else now_iso
         job["last_seen"] = now_iso
         if not prev:
@@ -114,7 +123,7 @@ def main() -> None:
         "categories": [
             {"id": c["id"], "name": c["name"], "quick_search": c.get("quick_search", [])}
             for c in categories
-        ],
+        ] + ([ETC_CATEGORY] if any(ETC_CATEGORY["id"] in j["categories"] for j in jobs) else []),
         "jobs": jobs,
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"총 {len(jobs)}건 (신규 {len(new_jobs)}건, 기준일 {today})")

@@ -1,4 +1,4 @@
-const SOURCE_NAME = { saramin: "사람인", wanted: "원티드", work24: "고용24" };
+const SOURCE_NAME = { saramin: "사람인", wanted: "원티드", work24: "고용24", jobkorea: "잡코리아", linkedin: "링크드인", email: "알림 메일" };
 const STORE_KEY = "job-radar:status"; // { [jobId]: "star" | "applied" | "hidden" }
 const NEW_HOURS = 24;
 
@@ -77,7 +77,7 @@ function renderCats() {
 }
 
 function renderQuick() {
-  $("#quick-body").innerHTML = categories.map((c) => `
+  $("#quick-body").innerHTML = categories.filter((c) => (c.quick_search || []).length).map((c) => `
     <div class="qcat">${esc(c.name)}</div>
     ${(c.quick_search || []).map((q) => `
       <div class="qrow"><b>${esc(q)}</b>
@@ -96,7 +96,7 @@ function card(j) {
         ${isNew(j) ? '<span class="badge new">NEW</span>' : ""}
         ${(j.categories || []).length >= 2 ? '<span class="badge fit">딱 맞음</span>' : ""}
         ${(j.categories || []).map((c) => `<span class="badge cat">${esc(catName(c))}</span>`).join("")}
-        <span class="badge src">${SOURCE_NAME[j.source] || j.source}</span>
+        <span class="badge src" title="${j.via === "mail" ? "알림 메일에서 수집" : ""}">${SOURCE_NAME[j.source] || j.source}${j.via === "mail" ? " ✉" : ""}</span>
       </div>
     </div>
     <a class="title" href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>

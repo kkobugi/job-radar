@@ -23,7 +23,9 @@ categories:
                만화, 웹툰, 코믹스, 라이트노벨, 팝업스토어, IP사업, IP 사업]
     # 이 회사들의 공고는 키워드가 없어도 수집 (회사명은 사이트 검색어로도 사용)
     companies: [애니메이트, 대원미디어, 대원씨아이, 애니플러스, 라프텔,
-                학산문화사, 서울미디어코믹스, 반다이남코, 굿스마일]
+                학산문화사, 서울미디어코믹스, 반다이남코, 굿스마일,
+                # 링크드인 등 영문 회사명 대응
+                Animate, Daewon, Aniplus, Laftel, Bandai Namco, Good Smile]
     quick_search: [애니메이트, 서브컬처, 애니메이션 굿즈, 캐릭터 라이선스, 만화 출판]
 
 # 제목에 포함되면 제외 (사무직이 아닌 공고 걸러내기)
@@ -45,8 +47,25 @@ saramin:
   loc_cd: ["101000", "102000"]
   count: 110          # 검색어당 최대 건수 (API 최대 110)
 
-wanted:
+# 맞춤 공고 알림 메일 수집 (잡코리아·원티드·링크드인·사람인) — SETUP.md 8단계 참고
+email:
   enabled: true
+  lookback_days: 3          # 최근 며칠 치 메일을 읽을지
+  mailbox: INBOX
+  senders:                  # 보낸 주소가 이 도메인으로 끝나는 메일만 읽음
+    - jobkorea.co.kr
+    - wanted.co.kr
+    - wanted.jobs
+    - linkedin.com
+    - saramin.co.kr
+  # 메일 속 링크가 추적용 주소로 감싸져 공고 id가 안 보일 때만,
+  # inspect 도구로 확인한 추적 호스트를 여기에 추가 (그 호스트만 리다이렉트를 따라감)
+  redirect_hosts: []
+  keep_unmatched: true      # 키워드가 안 걸려도 "기타 알림"으로 보관
+
+# 원티드 직접 수집은 자동 요청이 차단(403)되어 끔 → 원티드 공고는 알림 메일로 받음
+wanted:
+  enabled: false
   limit: 50
 
 work24:

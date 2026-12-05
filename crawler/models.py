@@ -15,6 +15,7 @@ class Job:
     posted_at: str = ""          # YYYY-MM-DD
     deadline: str = ""           # YYYY-MM-DD, 상시채용이면 ""
     tags: list[str] = field(default_factory=list)
+    via: str = "api"             # "api" | "mail" (알림 메일에서 수집)
 
     def to_dict(self) -> dict:
         return asdict(self)
